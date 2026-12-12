@@ -19,14 +19,19 @@ if (isset($_POST["email"]) && $_POST["email"] != "" && $mot_de_passe !== "") {
 		$stmt->close();
 	}
 
-	$est_hache = $ligne && est_mot_de_passe_hache($ligne["mot_de_passe"]);
-	$mot_de_passe_valide = $ligne && ($est_hache
-		? verifier_mot_de_passe_hache($mot_de_passe, $ligne["mot_de_passe"])
-		: hash_equals($ligne["mot_de_passe"], $mot_de_passe));
+	$compatible_bcrypt = mot_de_passe_compatible_bcrypt($mot_de_passe);
+	$est_hache = $ligne && password_get_info($ligne["mot_de_passe"])["algoName"] !== "unknown";
+	$mot_de_passe_valide = false;
+	if ($est_hache) {
+		$mot_de_passe_valide = $compatible_bcrypt && password_verify($mot_de_passe, $ligne["mot_de_passe"]);
+	} else if ($ligne) {
+		// Les anciens comptes ont encore le mot de passe en clair.
+		$mot_de_passe_valide = hash_equals($ligne["mot_de_passe"], $mot_de_passe);
+	}
 
 	if ($mot_de_passe_valide && $ligne["statut"] == "actif") {
-		if (!$est_hache) {
-			$hachage = hacher_mot_de_passe($mot_de_passe);
+		if (!$est_hache && $compatible_bcrypt) {
+			$hachage = password_hash($mot_de_passe, PASSWORD_BCRYPT);
 			// Ne pas écraser un changement de mot de passe concurrent.
 			$migration = $conn->prepare("UPDATE utilisateur SET mot_de_passe = ? WHERE id = ? AND BINARY mot_de_passe = ? AND statut = 'actif'");
 			$migration->bind_param("sis", $hachage, $ligne["id"], $ligne["mot_de_passe"]);

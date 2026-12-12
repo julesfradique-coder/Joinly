@@ -17,7 +17,9 @@ if (!est_connecte()) {
 	$type_profil = trim($_POST["type_profil"]);
 	$mot_de_passe = lire_mot_de_passe($_POST["mot_de_passe"] ?? null);
 
-	if ($type_profil != "particulier" && $type_profil != "association" && $type_profil != "entreprise") {
+	if (!mot_de_passe_compatible_bcrypt($mot_de_passe)) {
+		ecrire_message("erreur", "Utilisez un mot de passe de 72 octets maximum, sans caractère nul.", "compte.php", "Retour à mon compte");
+	} else if ($type_profil != "particulier" && $type_profil != "association" && $type_profil != "entreprise") {
 		ecrire_message("erreur", "Le type de profil n'est pas valide.", "compte.php", "Retour à mon compte");
 	} else {
 		$sql_verif = "SELECT id FROM utilisateur WHERE email = ? AND id <> ?";
@@ -37,7 +39,7 @@ if (!est_connecte()) {
 		} else {
 			$ok = false;
 			if ($mot_de_passe !== "") {
-				$hachage = hacher_mot_de_passe($mot_de_passe);
+				$hachage = password_hash($mot_de_passe, PASSWORD_BCRYPT);
 				$sql = "UPDATE utilisateur SET nom = ?, email = ?, type_profil = ?, mot_de_passe = ? WHERE id = ?";
 				$stmt = $conn->prepare($sql);
 				if ($stmt) {

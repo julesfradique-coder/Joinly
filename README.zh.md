@@ -115,7 +115,7 @@ joinly-simple/
 2. **`session_start()` 和 `$_SESSION`**  
    Cookie / Session 的具体写法要等 PHP Partie 2（课表在 2026-12-04）。这里只用最简单的做法：登录成功后把用户编号、姓名和角色放进 `$_SESSION`，退出时 `unset` 再 `session_destroy()`。没有用 `header("Location: ...")` 跳转，成功或失败都在当前页显示说明，再给一个返回链接（和 Atelier 的处理页一样）。
 3. **密码哈希**
-   注册和改密码时用 `password_hash` 存储哈希，登录时用 `password_verify` 校验。仍存有明文密码的旧账号首次成功登录时，系统会自动把数据库里的原值替换成哈希。
+   注册和改密码时用 `password_hash` 生成并保存哈希，登录时用 `password_verify` 校验。符合 bcrypt 长度限制（72 字节）的旧明文密码会在成功登录后自动转成哈希。
 4. **`get_result()` / `fetch_assoc()`**  
    Atelier 只示范了预处理 **插入**。要列出活动或用户，读取 `SELECT` 的结果时用了 mysqli 的 `get_result` 和 `fetch_assoc`（XAMPP 默认可用）。循环用 `while`，不用 `foreach`。
 5. **JavaScript、`json_encode` 和 Chart.js（仅统计面板）**  

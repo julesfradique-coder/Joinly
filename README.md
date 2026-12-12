@@ -115,7 +115,7 @@ Les points suivants n'ont **pas encore** été vus en PHP Partie 1 / Atelier, ma
 2. **`session_start()` et `$_SESSION`**  
    Les cookies et sessions sont au programme de PHP Partie 2 (le 4 décembre 2026). On garde la version la plus simple : après la connexion, l'identifiant, le nom et le rôle sont mis dans `$_SESSION`, et la déconnexion fait `unset` puis `session_destroy()`. Pas de redirection avec `header("Location: ...")` : la page de traitement affiche le résultat avec un lien de retour, comme dans l'Atelier.
 3. **Hachage des mots de passe**
-   L’inscription et la modification du mot de passe utilisent `password_hash`. La connexion vérifie le hachage avec `password_verify`. Pour un ancien compte dont le mot de passe est encore en clair, la première connexion réussie remplace la valeur en base par son hachage.
+   L’inscription et la modification enregistrent le résultat de `password_hash`. À la connexion, `password_verify` compare le mot de passe saisi au hachage. Les anciens mots de passe en clair qui respectent la limite de bcrypt (72 octets) sont remplacés par un hachage après une connexion réussie.
 4. **`get_result()` / `fetch_assoc()`**  
    L'Atelier ne montre que l'**insertion** préparée. Pour lister les activités ou les utilisateurs, on lit le résultat d'un `SELECT` avec `get_result` et `fetch_assoc` de mysqli (disponibles par défaut dans XAMPP). Les boucles utilisent `while`, pas `foreach`.
 5. **JavaScript, `json_encode` et Chart.js (tableau de bord uniquement)**  
