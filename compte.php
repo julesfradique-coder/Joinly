@@ -1,5 +1,6 @@
 <?php
 require "config.php";
+require "verification_email.php";
 
 ecrire_entete("Mon compte");
 
@@ -39,9 +40,12 @@ if (!est_connecte()) {
 
 <section class="fiche">
 	<h2>Modifier mon profil</h2>
+	<p>En cas de changement d’adresse, votre adresse actuelle reste valable jusqu’à la confirmation de la nouvelle.</p>
+	<?php if (isset($_SESSION["verification_email"])) { ?><p><a href="verifier_email.php">Reprendre la vérification</a></p><?php } ?>
 	<form class="formulaire" action="traitement_profil.php" method="post">
 		<fieldset>
 			<legend>Vos informations</legend>
+			<?php champ_csrf_email(); ?>
 <?php
 		ecrire_champ("text", "nom", "Nom", $utilisateur["nom"]);
 		ecrire_champ("email", "email", "Adresse e-mail", $utilisateur["email"]);

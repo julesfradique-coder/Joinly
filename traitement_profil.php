@@ -1,11 +1,14 @@
 <?php
 require "config.php";
+require "verification_email.php";
 require "mots_de_passe.php";
 
 ecrire_entete("Modifier mon profil");
 
 if (!est_connecte()) {
 	ecrire_message("erreur", "Vous devez être connecté.", "connexion.php", "Se connecter");
+} else if (!csrf_email_valide()) {
+	ecrire_message("erreur", "Formulaire expiré.", "compte.php", "Retour à mon compte");
 } else if (!(isset($_POST["nom"]) && $_POST["nom"] != ""
 	&& isset($_POST["email"]) && $_POST["email"] != ""
 	&& isset($_POST["type_profil"]) && $_POST["type_profil"] != "")) {
@@ -17,7 +20,9 @@ if (!est_connecte()) {
 	$type_profil = trim($_POST["type_profil"]);
 	$mot_de_passe = lire_mot_de_passe($_POST["mot_de_passe"] ?? null);
 
-	if (!mot_de_passe_compatible_bcrypt($mot_de_passe)) {
+	if (!adresse_verifiable($email)) {
+		ecrire_message("erreur", "Adresse e-mail invalide.", "compte.php", "Retour à mon compte");
+	} else if (!mot_de_passe_compatible_bcrypt($mot_de_passe)) {
 		ecrire_message("erreur", "Utilisez un mot de passe de 72 octets maximum, sans caractère nul.", "compte.php", "Retour à mon compte");
 	} else if ($type_profil != "particulier" && $type_profil != "association" && $type_profil != "entreprise") {
 		ecrire_message("erreur", "Le type de profil n'est pas valide.", "compte.php", "Retour à mon compte");
@@ -40,20 +45,20 @@ if (!est_connecte()) {
 			$ok = false;
 			if ($mot_de_passe !== "") {
 				$hachage = password_hash($mot_de_passe, PASSWORD_BCRYPT);
-				$sql = "UPDATE utilisateur SET nom = ?, email = ?, type_profil = ?, mot_de_passe = ? WHERE id = ?";
+				$sql = "UPDATE utilisateur SET nom = ?, type_profil = ?, mot_de_passe = ? WHERE id = ?";
 				$stmt = $conn->prepare($sql);
 				if ($stmt) {
-					$stmt->bind_param("ssssi", $nom, $email, $type_profil, $hachage, $utilisateur_id);
+					$stmt->bind_param("sssi", $nom, $type_profil, $hachage, $utilisateur_id);
 					if ($stmt->execute()) {
 						$ok = true;
 					}
 					$stmt->close();
 				}
 			} else {
-				$sql = "UPDATE utilisateur SET nom = ?, email = ?, type_profil = ? WHERE id = ?";
+				$sql = "UPDATE utilisateur SET nom = ?, type_profil = ? WHERE id = ?";
 				$stmt = $conn->prepare($sql);
 				if ($stmt) {
-					$stmt->bind_param("sssi", $nom, $email, $type_profil, $utilisateur_id);
+					$stmt->bind_param("ssi", $nom, $type_profil, $utilisateur_id);
 					if ($stmt->execute()) {
 						$ok = true;
 					}
@@ -63,7 +68,13 @@ if (!est_connecte()) {
 
 			if ($ok) {
 				$_SESSION["nom"] = $nom;
-				ecrire_message("ok", "Votre profil a été mis à jour.", "compte.php", "Retour à mon compte");
+				$actuel = $conn->execute_query("SELECT email FROM utilisateur WHERE id = ?", [$utilisateur_id])->fetch_assoc();
+				if ($actuel["email"] !== $email) {
+					retenir_verification($utilisateur_id, $email);
+					proposer_envoi($conn);
+				} else {
+					ecrire_message("ok", "Votre profil a été mis à jour.", "compte.php", "Retour à mon compte");
+				}
 			} else {
 				ecrire_message("erreur", "La mise à jour a échoué.", "compte.php", "Retour à mon compte");
 			}
