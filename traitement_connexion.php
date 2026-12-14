@@ -1,5 +1,6 @@
 <?php
 require "config.php";
+require "verification_email.php";
 require "mots_de_passe.php";
 
 ecrire_entete("Connexion");
@@ -9,7 +10,7 @@ if (isset($_POST["email"]) && $_POST["email"] != "" && $mot_de_passe !== "") {
 
 	$email = trim($_POST["email"]);
 
-	$sql = "SELECT id, nom, mot_de_passe, role, statut FROM utilisateur WHERE email = ?";
+	$sql = "SELECT id, nom, mot_de_passe, role, statut, email, email_verifie_le FROM utilisateur WHERE email = ?";
 	$stmt = $conn->prepare($sql);
 	$ligne = null;
 	if ($stmt) {
@@ -29,7 +30,12 @@ if (isset($_POST["email"]) && $_POST["email"] != "" && $mot_de_passe !== "") {
 		$mot_de_passe_valide = hash_equals($ligne["mot_de_passe"], $mot_de_passe);
 	}
 
-	if ($mot_de_passe_valide && $ligne["statut"] == "actif") {
+	if ($mot_de_passe_valide && $ligne["statut"] == "actif" && $ligne["email_verifie_le"] === null) {
+		session_regenerate_id(true);
+		unset($_SESSION["utilisateur_id"], $_SESSION["nom"], $_SESSION["role"]);
+		retenir_verification($ligne["id"], $ligne["email"]);
+		ecrire_message("erreur", "Confirmez votre adresse avant de vous connecter.", "verifier_email.php", "Vérifier mon adresse");
+	} else if ($mot_de_passe_valide && $ligne["statut"] == "actif") {
 		if (!$est_hache && $compatible_bcrypt) {
 			$hachage = password_hash($mot_de_passe, PASSWORD_BCRYPT);
 			// Ne pas écraser un changement de mot de passe concurrent.
@@ -38,6 +44,8 @@ if (isset($_POST["email"]) && $_POST["email"] != "" && $mot_de_passe !== "") {
 			$migration->execute();
 			$migration->close();
 		}
+		session_regenerate_id(true);
+		unset($_SESSION["verification_email"]);
 		$_SESSION["utilisateur_id"] = $ligne["id"];
 		$_SESSION["nom"] = $ligne["nom"];
 		$_SESSION["role"] = $ligne["role"];

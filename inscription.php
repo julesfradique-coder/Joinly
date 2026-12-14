@@ -1,14 +1,16 @@
 <?php
 require "config.php";
+require "verification_email.php";
 
 ecrire_entete("Inscription");
 ?>
 <h1>Créer un compte</h1>
-<p>Tous les champs sont obligatoires. Choisissez votre profil, puis votre rôle sur le site.</p>
+<p>Tous les champs sont obligatoires. Après l’inscription, vous recevrez un code par e-mail pour activer votre compte.</p>
 
 <form class="formulaire" action="traitement_inscription.php" method="post">
 	<fieldset>
 		<legend>Vos informations</legend>
+		<?php champ_csrf_email(); ?>
 <?php
 ecrire_champ("text", "nom", "Nom");
 ecrire_champ("email", "email", "Adresse e-mail");
